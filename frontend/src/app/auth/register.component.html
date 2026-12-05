@@ -1,6 +1,9 @@
-<section class="page">
-  <h1>Inscription</h1>
-  <form class="form" [formGroup]="form" (ngSubmit)="submit()">
+<app-auth-frame>
+  <div class="page__intro">
+    <h1>Inscription</h1>
+    <p class="page__lead">Un compte étudiant. Les matières restent créées par l'admin.</p>
+  </div>
+  <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()">
     <label class="field">
       <span>Nom</span>
       <input type="text" formControlName="name" autocomplete="name" />
@@ -48,7 +51,7 @@
       <p class="form__error" role="alert">{{ message }}</p>
     }
 
-    <button type="submit">Créer le compte</button>
+    <button class="btn" type="submit">Créer le compte</button>
   </form>
   <a routerLink="/login">Déjà un compte ? Connexion</a>
-</section>
+</app-auth-frame>

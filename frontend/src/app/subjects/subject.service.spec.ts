@@ -11,6 +11,7 @@ describe('SubjectService', () => {
       id: 's1',
       title: 'Maths',
       description: 'Algèbre',
+      coverPath: null,
       createdAt: '2026-01-01T00:00:00.000Z',
     },
   ];

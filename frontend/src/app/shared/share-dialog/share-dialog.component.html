@@ -1,0 +1,69 @@
+<div
+  class="lightbox"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="share-title"
+  (click)="onBackdrop($event)"
+>
+  <div class="share-sheet">
+    <header class="share-sheet__head">
+      <h2 id="share-title">Partager</h2>
+      <button type="button" class="icon-btn" aria-label="Fermer" (click)="closed.emit()">
+        <svg lucideX [size]="20"></svg>
+      </button>
+    </header>
+    <p class="muted">{{ entry.title }}</p>
+    <div class="share-scopes">
+      @for (option of scopes; track option.id) {
+        <button
+          type="button"
+          class="btn"
+          [class.btn--ghost]="scope() !== option.id"
+          (click)="pickScope(option.id)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+    @if (scope() === 'group') {
+      <p class="muted">Choisis au moins deux personnes.</p>
+    }
+    @if (scope() !== 'everyone') {
+      <label class="field">
+        <span>Rechercher</span>
+        <input type="search" [value]="query()" (input)="onQuery($event)" />
+      </label>
+      @if (directory.error(); as message) {
+        <p class="page__error" role="alert">{{ message }}</p>
+      } @else if (!directory.loaded()) {
+        <p class="muted">Chargement…</p>
+      } @else {
+        <ul class="share-people">
+          @for (person of people(); track person.id) {
+            <li>
+              <button
+                type="button"
+                class="share-person"
+                [class.share-person--on]="isSelected(person.id)"
+                (click)="toggle(person.id)"
+              >
+                <app-avatar [name]="person.name" />
+                <span>{{ person.name }}</span>
+              </button>
+            </li>
+          } @empty {
+            <li class="muted">Personne.</li>
+          }
+        </ul>
+      }
+    }
+    <div class="entry-card__actions">
+      <button class="btn" type="button" [disabled]="!canSave()" (click)="save()">Enregistrer</button>
+      @if (entry.share) {
+        <button class="btn btn--danger" type="button" [disabled]="entries.saving()" (click)="stop()">
+          Ne plus partager
+        </button>
+      }
+    </div>
+  </div>
+</div>

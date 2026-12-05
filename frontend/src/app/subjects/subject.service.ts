@@ -3,6 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 
 import { apiMessage } from '../core/api-message';
 import { ApiSuccess, Subject } from '../core/models';
+import { ToastService } from '../core/toast.service';
 
 export interface SubjectWrite {
   title: string;
@@ -12,6 +13,7 @@ export interface SubjectWrite {
 @Injectable({ providedIn: 'root' })
 export class SubjectService {
   private readonly http = inject(HttpClient);
+  private readonly toast = inject(ToastService);
 
   readonly subjects = signal<Subject[]>([]);
   readonly current = signal<Subject | null>(null);
@@ -19,11 +21,10 @@ export class SubjectService {
   readonly loaded = signal(false);
 
   load(): void {
-    this.loaded.set(false);
     this.error.set(null);
     this.http.get<ApiSuccess<Subject[]>>('/api/subjects').subscribe({
       next: (res) => {
-        this.subjects.set(res.data);
+        this.subjects.set(res.data.map((subject) => this.normalize(subject)));
         this.loaded.set(true);
       },
       error: (error: unknown) => {
@@ -39,8 +40,9 @@ export class SubjectService {
     this.error.set(null);
     this.http.get<ApiSuccess<Subject>>(`/api/subjects/${id}`).subscribe({
       next: (res) => {
-        this.current.set(res.data);
-        onDone?.(res.data);
+        const subject = this.normalize(res.data);
+        this.current.set(subject);
+        onDone?.(subject);
       },
       error: (error: unknown) => {
         console.error('[subjects] load one failed', error);
@@ -49,34 +51,37 @@ export class SubjectService {
     });
   }
 
-  create(body: SubjectWrite, onDone?: (subject: Subject) => void): void {
+  create(body: SubjectWrite, cover: File | null, onDone?: (subject: Subject) => void): void {
     this.error.set(null);
-    this.http.post<ApiSuccess<Subject>>('/api/subjects', body).subscribe({
+    this.http.post<ApiSuccess<Subject>>('/api/subjects', this.payload(body, cover)).subscribe({
       next: (res) => {
-        this.subjects.update((list) => [res.data, ...list]);
-        this.current.set(res.data);
-        onDone?.(res.data);
+        const subject = this.normalize(res.data);
+        this.subjects.update((list) => [subject, ...list.filter((item) => item.id !== subject.id)]);
+        this.current.set(subject);
+        onDone?.(subject);
       },
-      error: (error: unknown) => {
-        console.error('[subjects] create failed', error);
-        this.error.set(apiMessage(error));
-      },
+      error: (error: unknown) => this.fail('[subjects] create failed', error),
     });
   }
 
-  update(id: string, body: SubjectWrite, onDone?: (subject: Subject) => void): void {
+  update(
+    id: string,
+    body: SubjectWrite,
+    cover: File | null,
+    onDone?: (subject: Subject) => void,
+  ): void {
     this.error.set(null);
-    this.http.patch<ApiSuccess<Subject>>(`/api/subjects/${id}`, body).subscribe({
-      next: (res) => {
-        this.subjects.update((list) => list.map((item) => (item.id === id ? res.data : item)));
-        this.current.set(res.data);
-        onDone?.(res.data);
-      },
-      error: (error: unknown) => {
-        console.error('[subjects] update failed', error);
-        this.error.set(apiMessage(error));
-      },
-    });
+    this.http
+      .patch<ApiSuccess<Subject>>(`/api/subjects/${id}`, this.payload(body, cover))
+      .subscribe({
+        next: (res) => {
+          const subject = this.normalize(res.data);
+          this.subjects.update((list) => list.map((item) => (item.id === id ? subject : item)));
+          this.current.set(subject);
+          onDone?.(subject);
+        },
+        error: (error: unknown) => this.fail('[subjects] update failed', error),
+      });
   }
 
   remove(id: string, onDone?: () => void): void {
@@ -89,10 +94,35 @@ export class SubjectService {
         }
         onDone?.();
       },
-      error: (error: unknown) => {
-        console.error('[subjects] delete failed', error);
-        this.error.set(apiMessage(error));
-      },
+      error: (error: unknown) => this.fail('[subjects] delete failed', error),
     });
+  }
+
+  private payload(body: SubjectWrite, cover: File | null): SubjectWrite | FormData {
+    if (!cover) {
+      return body;
+    }
+    console.info('[subjects] uploading cover');
+    const data = new FormData();
+    data.append('title', body.title);
+    data.append('description', body.description);
+    data.append('cover', cover);
+    return data;
+  }
+
+  private normalize(subject: Subject): Subject {
+    return {
+      ...subject,
+      id: String(subject.id),
+      description: subject.description ?? '',
+      coverPath: subject.coverPath ?? null,
+    };
+  }
+
+  private fail(scope: string, error: unknown): void {
+    console.error(scope, error);
+    const message = apiMessage(error);
+    this.error.set(message);
+    this.toast.show(message, 'error');
   }
 }

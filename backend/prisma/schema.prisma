@@ -21,14 +21,21 @@ enum EntryKind {
   knowledge
 }
 
+enum ShareScope {
+  user
+  group
+  everyone
+}
+
 model User {
   id           Int      @id @default(autoincrement())
   email        String   @unique
   passwordHash String   @map("password_hash")
   name         String
   role         Role     @default(user)
-  createdAt    DateTime @default(now()) @map("created_at")
-  entries      Entry[]
+  createdAt       DateTime              @default(now()) @map("created_at")
+  entries         Entry[]
+  shareRecipients EntryShareRecipient[]
 
   @@map("users")
 }
@@ -37,6 +44,7 @@ model Subject {
   id          Int      @id @default(autoincrement())
   title       String
   description String?
+  coverPath   String?  @map("cover_path")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
   entries     Entry[]
@@ -60,10 +68,36 @@ model Entry {
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
-  author  User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  subject Subject     @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  author  User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  share   EntryShare?
 
   @@index([subjectId])
   @@index([authorId])
   @@map("entries")
+}
+
+model EntryShare {
+  id         Int         @id @default(autoincrement())
+  entryId    Int         @unique @map("entry_id")
+  scope      ShareScope
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+
+  entry      Entry                  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  recipients EntryShareRecipient[]
+
+  @@map("entry_shares")
+}
+
+model EntryShareRecipient {
+  shareId Int @map("share_id")
+  userId  Int @map("user_id")
+
+  share EntryShare @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([shareId, userId])
+  @@index([userId])
+  @@map("entry_share_recipients")
 }

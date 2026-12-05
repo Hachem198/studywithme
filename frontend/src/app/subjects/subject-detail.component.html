@@ -1,62 +1,290 @@
 @if (subjectService.current(); as subject) {
-  <article class="page">
-    <header class="page__header">
-      <div class="page__intro">
-        <h1>{{ subject.title }}</h1>
-        <p>{{ subject.description }}</p>
-      </div>
-      @if (auth.user()?.role === 'admin') {
-        <div class="page__actions">
-          <a [routerLink]="['/subjects', subject.id, 'edit']">Modifier</a>
-          <button type="button" (click)="removeSubject()">Supprimer</button>
+  <article class="page rise-in">
+    <header class="banner">
+      @if (subject.coverPath) {
+        <img class="banner__media" [src]="subject.coverPath" alt="" />
+      } @else {
+        <div class="banner__fallback" [style.background]="background(subject.id)">
+          {{ letters(subject.title) }}
         </div>
       }
+      <div class="banner__shade"></div>
+      <div class="banner__copy">
+        <h1>{{ subject.title }}</h1>
+        @if (auth.user()?.role === 'admin') {
+          <div class="page__actions">
+            <a class="btn btn--ghost" [routerLink]="['/subjects', subject.id, 'edit']">
+              <svg lucidePencil [size]="16"></svg>
+              Modifier
+            </a>
+            <button type="button" class="btn btn--danger" (click)="removeSubject()">
+              <svg lucideTrash [size]="16"></svg>
+              {{ confirmingSubject() ? 'Confirmer ?' : 'Supprimer' }}
+            </button>
+          </div>
+        }
+      </div>
     </header>
+
+    @if (subject.description) {
+      <p class="page__lead">{{ subject.description }}</p>
+    }
 
     @if (entryService.error(); as message) {
       <p class="page__error" role="alert">{{ message }}</p>
     }
 
-    @for (section of sections; track section.kind) {
-      <section class="entry-section">
-        <h2>{{ section.title }}</h2>
-        <app-entry-form
-          [subjectId]="subject.id"
-          [kind]="section.kind"
-          (created)="onCreated($event)"
-        />
-        @if (!entryService.loaded()) {
-          <p class="page__empty">Chargement…</p>
-        } @else if (byKind(section.kind).length === 0) {
-          <p class="page__empty">{{ section.empty }}</p>
-        } @else {
-          <div class="entry-list">
-            @for (entry of byKind(section.kind); track entry.id) {
-              <app-entry-card [entry]="entry" (delete)="removeEntry($event)" />
-            }
-          </div>
-        }
-      </section>
-    }
-
-    <section class="entry-section">
-      <h2>Tableau de classe</h2>
-      <app-entry-form [subjectId]="subject.id" [kind]="'knowledge'" (created)="onCreated($event)" />
-      @if (!entryService.loaded()) {
-        <p class="page__empty">Chargement…</p>
-      } @else if (byKind('knowledge').length === 0) {
-        <p class="page__empty">Aucun partage.</p>
-      } @else {
-        <div class="entry-list">
-          @for (entry of byKind('knowledge'); track entry.id) {
-            <app-entry-card [entry]="entry" (delete)="removeEntry($event)" />
+    <div class="tabs" role="tablist">
+      @for (tab of sections; track tab.kind) {
+        <button
+          type="button"
+          class="tab"
+          role="tab"
+          [class.tab--active]="activeTab() === tab.kind"
+          [attr.aria-selected]="activeTab() === tab.kind"
+          (click)="selectTab(tab.kind)"
+        >
+          @switch (tab.kind) {
+            @case ('note') { <svg lucideFileText [size]="16"></svg> }
+            @case ('file') { <svg lucideImage [size]="16"></svg> }
+            @case ('reminder') { <svg lucideBell [size]="16"></svg> }
+            @case ('session') { <svg lucideCalendar [size]="16"></svg> }
+            @case ('knowledge') { <svg lucideMessageSquare [size]="16"></svg> }
           }
-        </div>
+          {{ tab.title }}
+          <span class="tab__count">{{ count(tab.kind) }}</span>
+        </button>
       }
-    </section>
+      <button
+        type="button"
+        class="tab"
+        role="tab"
+        [class.tab--active]="activeTab() === 'shared'"
+        [attr.aria-selected]="activeTab() === 'shared'"
+        (click)="selectTab('shared')"
+      >
+        <svg lucideShare2 [size]="16"></svg>
+        Partagés
+        <span class="tab__count">{{ entryService.shared().length }}</span>
+      </button>
+    </div>
+
+    @if (!entryService.loaded()) {
+      <div class="stack" aria-hidden="true">
+        <div class="skeleton skeleton--card"></div>
+        <div class="skeleton skeleton--card"></div>
+      </div>
+    } @else {
+      @switch (activeTab()) {
+        @case ('file') {
+          <section class="panel">
+            <button type="button" class="btn" (click)="composerOpen.set(!composerOpen())">
+              <svg lucidePlus [size]="16"></svg>
+              {{ section().add }}
+            </button>
+            @if (composerOpen()) {
+              <div class="composer" animate.enter="composer-in">
+                <app-entry-form [subjectId]="subject.id" kind="file" (created)="onCreated($event)" />
+              </div>
+            }
+            @if (byKind('file').length === 0) {
+              <app-empty [message]="section().empty">
+                <svg lucideImage [size]="28"></svg>
+              </app-empty>
+            } @else {
+              <div class="gallery">
+                @for (entry of byKind('file'); track entry.id) {
+                  <app-entry-card
+                    variant="file"
+                    [entry]="entry"
+                    animate.enter="card-in"
+                    animate.leave="card-out"
+                    (delete)="removeEntry($event)"
+                    (share)="openShare($event)"
+                    (openImage)="viewer.set($event)"
+                  />
+                }
+              </div>
+            }
+          </section>
+        }
+        @case ('reminder') {
+          <ng-container *ngTemplateOutlet="dated; context: { kind: 'reminder' }" />
+        }
+        @case ('session') {
+          <ng-container *ngTemplateOutlet="dated; context: { kind: 'session' }" />
+        }
+        @case ('knowledge') {
+          <section class="panel board">
+            @if (byKind('knowledge').length === 0) {
+              <app-empty [message]="section().empty">
+                <svg lucideMessageSquare [size]="28"></svg>
+              </app-empty>
+            } @else {
+              @for (entry of byKind('knowledge'); track entry.id) {
+                <app-entry-card
+                  variant="message"
+                  [entry]="entry"
+                  animate.enter="card-in"
+                  animate.leave="card-out"
+                  (delete)="removeEntry($event)"
+                  (share)="openShare($event)"
+                />
+              }
+            }
+            <div class="board__composer">
+              <p class="muted">Visible par toute la classe.</p>
+              <div class="composer">
+                <app-entry-form
+                  [subjectId]="subject.id"
+                  kind="knowledge"
+                  (created)="onCreated($event)"
+                />
+              </div>
+            </div>
+          </section>
+        }
+        @case ('shared') {
+          <section class="panel">
+            @if (entryService.shared().length === 0) {
+              <app-empty message="Rien n'a été partagé avec toi.">
+                <svg lucideShare2 [size]="28"></svg>
+              </app-empty>
+            } @else {
+              <div class="entry-list">
+                @for (entry of entryService.shared(); track entry.id) {
+                  @switch (entry.kind) {
+                    @case ('file') {
+                      <app-entry-card
+                        variant="file"
+                        [entry]="entry"
+                        [inbound]="true"
+                        animate.enter="card-in"
+                        animate.leave="card-out"
+                        (delete)="removeEntry($event)"
+                        (openImage)="viewer.set($event)"
+                      />
+                    }
+                    @case ('reminder') {
+                      <app-entry-card
+                        variant="event"
+                        [entry]="entry"
+                        [inbound]="true"
+                        animate.enter="card-in"
+                        animate.leave="card-out"
+                        (delete)="removeEntry($event)"
+                      />
+                    }
+                    @case ('session') {
+                      <app-entry-card
+                        variant="event"
+                        [entry]="entry"
+                        [inbound]="true"
+                        animate.enter="card-in"
+                        animate.leave="card-out"
+                        (delete)="removeEntry($event)"
+                      />
+                    }
+                    @default {
+                      <app-entry-card
+                        [entry]="entry"
+                        [inbound]="true"
+                        animate.enter="card-in"
+                        animate.leave="card-out"
+                        (delete)="removeEntry($event)"
+                      />
+                    }
+                  }
+                }
+              </div>
+            }
+          </section>
+        }
+        @default {
+          <section class="panel">
+            <button type="button" class="btn" (click)="composerOpen.set(!composerOpen())">
+              <svg lucidePlus [size]="16"></svg>
+              {{ section().add }}
+            </button>
+            @if (composerOpen()) {
+              <div class="composer" animate.enter="composer-in">
+                <app-entry-form [subjectId]="subject.id" kind="note" (created)="onCreated($event)" />
+              </div>
+            }
+            @if (byKind('note').length === 0) {
+              <app-empty [message]="section().empty">
+                <svg lucideFileText [size]="28"></svg>
+              </app-empty>
+            } @else {
+              <div class="entry-list">
+                @for (entry of byKind('note'); track entry.id) {
+                  <app-entry-card
+                    [entry]="entry"
+                    animate.enter="card-in"
+                    animate.leave="card-out"
+                    (delete)="removeEntry($event)"
+                    (share)="openShare($event)"
+                  />
+                }
+              </div>
+            }
+          </section>
+        }
+      }
+    }
   </article>
 } @else if (subjectService.error(); as message) {
   <p class="page__error" role="alert">{{ message }}</p>
 } @else {
-  <p class="page__empty">Chargement…</p>
+  <div class="stack" aria-hidden="true">
+    <div class="skeleton skeleton--banner"></div>
+    <div class="skeleton skeleton--line"></div>
+  </div>
+}
+
+<ng-template #dated let-kind="kind">
+  <section class="panel">
+    <button type="button" class="btn" (click)="composerOpen.set(!composerOpen())">
+      <svg lucidePlus [size]="16"></svg>
+      {{ section().add }}
+    </button>
+    @if (composerOpen()) {
+      <div class="composer" animate.enter="composer-in">
+        <app-entry-form [subjectId]="subjectService.current()!.id" [kind]="kind" (created)="onCreated($event)" />
+      </div>
+    }
+    @if (byKind(kind).length === 0) {
+      <app-empty [message]="section().empty">
+        @if (kind === 'reminder') {
+          <svg lucideBell [size]="28"></svg>
+        } @else {
+          <svg lucideCalendar [size]="28"></svg>
+        }
+      </app-empty>
+    } @else {
+      <div class="timeline">
+        @for (entry of byKind(kind); track entry.id) {
+          <app-entry-card
+            variant="event"
+            [entry]="entry"
+            [upcoming]="entry.id === nextId(kind)"
+            animate.enter="card-in"
+            animate.leave="card-out"
+            (delete)="removeEntry($event)"
+            (share)="openShare($event)"
+          />
+        }
+      </div>
+    }
+  </section>
+</ng-template>
+
+@if (shareTarget(); as entry) {
+  <app-share-dialog [entry]="entry" (closed)="shareTarget.set(null)" />
+}
+
+@if (viewer(); as image) {
+  @if (image.filePath) {
+    <app-image-viewer [src]="image.filePath" [alt]="image.title" (closed)="viewer.set(null)" />
+  }
 }

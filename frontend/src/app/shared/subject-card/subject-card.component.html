@@ -1,4 +1,13 @@
-<a class="subject-card" [routerLink]="['/subjects', subject.id]">
-  <h2 class="subject-card__title">{{ subject.title }}</h2>
-  <p class="subject-card__description">{{ subject.description }}</p>
+<a class="cover-card" [routerLink]="['/subjects', subject.id]">
+  <div class="cover-card__media">
+    @if (subject.coverPath) {
+      <img [src]="subject.coverPath" alt="" />
+    } @else {
+      <div class="cover-card__fallback" [style.background]="background()">{{ letters() }}</div>
+    }
+  </div>
+  <div class="cover-card__body">
+    <h2 class="cover-card__title">{{ subject.title }}</h2>
+    <p class="cover-card__description">{{ subject.description }}</p>
+  </div>
 </a>

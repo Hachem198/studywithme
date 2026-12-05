@@ -6,6 +6,7 @@ import { AppError } from "../../utils/AppError";
 import { readId } from "../../utils/params";
 import { sendSuccess } from "../../utils/respond";
 import { parseBody } from "../auth/schemas";
+import { removeStoredFile, type UploadedFile } from "../entries/storage";
 import {
   createSubjectSchema,
   normalizeSubjectBody,
@@ -26,6 +27,16 @@ function currentUserId(req: Request): number {
   return req.user.id;
 }
 
+function uploadedCover(req: Request): UploadedFile | null {
+  if (!req.file) return null;
+  return {
+    storedName: req.file.filename,
+    originalName: req.file.originalname,
+    mimeType: req.file.mimetype,
+    size: req.file.size,
+  };
+}
+
 export async function listSubjects(req: Request, res: Response): Promise<void> {
   currentUserId(req);
   sendSuccess(res, await listSubjectCatalog());
@@ -38,14 +49,33 @@ export async function getSubject(req: Request, res: Response): Promise<void> {
 
 export async function postSubject(req: Request, res: Response): Promise<void> {
   currentUserId(req);
-  const input = parseBody(createSubjectSchema, normalizeSubjectBody(req.body));
-  sendSuccess(res, await createSubject(input), 201);
+  const cover = uploadedCover(req);
+  try {
+    const input = parseBody(createSubjectSchema, normalizeSubjectBody(req.body));
+    sendSuccess(res, await createSubject(input, cover), 201);
+  } catch (error) {
+    if (cover) {
+      await removeStoredFile(cover.storedName);
+    }
+    throw error;
+  }
 }
 
 export async function patchSubject(req: Request, res: Response): Promise<void> {
   currentUserId(req);
-  const input = parseBody(updateSubjectSchema, normalizeSubjectBody(req.body));
-  sendSuccess(res, await updateSubject(readId(req.params.id, "subject id"), input));
+  const cover = uploadedCover(req);
+  try {
+    const input = parseBody(updateSubjectSchema, normalizeSubjectBody(req.body));
+    sendSuccess(
+      res,
+      await updateSubject(readId(req.params.id, "subject id"), input, cover),
+    );
+  } catch (error) {
+    if (cover) {
+      await removeStoredFile(cover.storedName);
+    }
+    throw error;
+  }
 }
 
 export async function deleteSubject(req: Request, res: Response): Promise<void> {

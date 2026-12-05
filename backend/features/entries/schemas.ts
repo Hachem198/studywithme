@@ -49,6 +49,28 @@ export const updateEntrySchema = z
 export type CreateEntryInput = z.infer<typeof createEntrySchema>;
 export type UpdateEntryInput = z.infer<typeof updateEntrySchema>;
 
+export const shareScopes = ["user", "group", "everyone"] as const;
+export type ShareScopeName = (typeof shareScopes)[number];
+
+export const shareEntrySchema = z
+  .object({
+    scope: z.enum(shareScopes, "Invalid share scope"),
+    userIds: z.array(z.number().int().positive()).optional(),
+  })
+  .superRefine((value, ctx) => {
+    const ids = value.userIds ?? [];
+    if (value.scope === "everyone") {
+      if (ids.length > 0) ctx.addIssue("Everyone does not take recipients");
+      return;
+    }
+    const unique = new Set(ids);
+    if (unique.size !== ids.length) ctx.addIssue("Duplicate recipient");
+    if (value.scope === "user" && ids.length !== 1) ctx.addIssue("Pick one person");
+    if (value.scope === "group" && unique.size < 2) ctx.addIssue("Pick at least two people");
+  });
+
+export type ShareEntryInput = z.infer<typeof shareEntrySchema>;
+
 const NULLABLE_KEYS = new Set(["body", "startsAt", "endsAt"]);
 
 export function normalizeEntryBody(body: unknown, mode: "create" | "update"): unknown {

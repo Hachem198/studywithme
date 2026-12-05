@@ -13,13 +13,17 @@ export async function findSubjectById(id: number) {
   return prisma.subject.findUnique({ where: { id } });
 }
 
-export async function insertSubject(data: { title: string; description: string | null }) {
+export async function insertSubject(data: {
+  title: string;
+  description: string | null;
+  coverPath?: string | null;
+}) {
   return prisma.subject.create({ data });
 }
 
 export async function updateSubjectById(
   id: number,
-  data: { title?: string; description?: string | null },
+  data: { title?: string; description?: string | null; coverPath?: string | null },
 ) {
   const existing = await prisma.subject.findUnique({ where: { id }, select: { id: true } });
   if (!existing) return null;
@@ -37,6 +41,9 @@ export async function deleteSubjectById(id: number): Promise<string[] | null> {
     const files = subject.entries
       .map((entry) => entry.storedName)
       .filter((name): name is string => name !== null);
+    if (subject.coverPath) {
+      files.push(subject.coverPath);
+    }
 
     await tx.subject.delete({ where: { id } });
     return files;

@@ -16,10 +16,23 @@ export interface Subject {
   id: string;
   title: string;
   description: string;
+  coverPath: string | null;
   createdAt: string;
 }
 
 export type EntryKind = 'note' | 'file' | 'reminder' | 'session' | 'knowledge';
+
+export type ShareScope = 'user' | 'group' | 'everyone';
+
+export interface ShareRecipient {
+  id: string;
+  name: string;
+}
+
+export interface EntryShare {
+  scope: ShareScope;
+  recipients: ShareRecipient[];
+}
 
 export interface Entry {
   id: string;
@@ -34,7 +47,17 @@ export interface Entry {
   startsAt: string | null;
   endsAt: string | null;
   createdAt: string;
+  share: EntryShare | null;
 }
+
+export interface DirectoryUser {
+  id: string;
+  name: string;
+}
+
+export type ShareDraft =
+  | { scope: 'everyone' }
+  | { scope: 'user' | 'group'; userIds: number[] };
 
 export interface ApiSuccess<T> {
   success: true;

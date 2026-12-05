@@ -1,8 +1,11 @@
-<section class="page">
+<section class="page rise-in">
   <header class="page__header">
-    <h1>Matières</h1>
+    <div class="page__intro">
+      <h1>Matières</h1>
+      <p class="page__lead">Tout le cours au même endroit.</p>
+    </div>
     @if (auth.user()?.role === 'admin') {
-      <a routerLink="/subjects/new">Nouvelle matière</a>
+      <a class="btn" routerLink="/subjects/new">Nouvelle matière</a>
     }
   </header>
 
@@ -11,13 +14,19 @@
   }
 
   @if (!subjectService.loaded()) {
-    <p class="page__empty">Chargement…</p>
+    <div class="subject-grid" aria-hidden="true">
+      @for (block of [1, 2, 3]; track block) {
+        <div class="skeleton skeleton--card"></div>
+      }
+    </div>
   } @else if (subjectService.subjects().length === 0) {
-    <p class="page__empty">Aucune matière pour le moment.</p>
+    <app-empty message="Aucune matière pour le moment.">
+      <svg lucideBookOpen [size]="28"></svg>
+    </app-empty>
   } @else {
-    <div class="subject-list">
+    <div class="subject-grid">
       @for (subject of subjectService.subjects(); track subject.id) {
-        <app-subject-card [subject]="subject" />
+        <app-subject-card [subject]="subject" animate.enter="card-in" />
       }
     </div>
   }

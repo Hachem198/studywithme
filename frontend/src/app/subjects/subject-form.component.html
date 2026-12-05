@@ -1,6 +1,9 @@
-<section class="page">
-  <h1>{{ subjectId ? 'Modifier la matière' : 'Nouvelle matière' }}</h1>
-  <form class="form" [formGroup]="form" (ngSubmit)="submit()">
+<section class="page rise-in">
+  <header class="page__intro">
+    <h1>{{ subjectId ? 'Modifier la matière' : 'Nouvelle matière' }}</h1>
+    <p class="page__lead">La couverture s'affiche dans la liste et en haut de la matière.</p>
+  </header>
+  <form class="form auth-form" [formGroup]="form" (ngSubmit)="submit()">
     <label class="field">
       <span>Titre</span>
       <input type="text" formControlName="title" />
@@ -17,13 +20,34 @@
       <p class="form__error">Description requise.</p>
     }
 
+    <label
+      class="drop"
+      (dragover)="$event.preventDefault()"
+      (drop)="onDrop($event)"
+    >
+      <span class="drop__hint">Couverture</span>
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        (change)="onCover($event)"
+      />
+      @if (coverPreview) {
+        <img [src]="coverPreview" alt="Aperçu de la couverture" />
+      } @else {
+        <span class="drop__empty">Déposer une image, ou cliquer pour choisir.</span>
+      }
+    </label>
+    @if (coverFile) {
+      <button class="btn btn--ghost" type="button" (click)="clearCover()">Retirer</button>
+    }
+
     @if (subjectService.error(); as message) {
       <p class="form__error" role="alert">{{ message }}</p>
     }
 
     <div class="page__actions">
-      <button type="submit">Enregistrer</button>
-      <a routerLink="/subjects">Retour aux matières</a>
+      <button class="btn" type="submit">Enregistrer</button>
+      <a class="btn btn--ghost" routerLink="/subjects">Retour aux matières</a>
     </div>
   </form>
 </section>

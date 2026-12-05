@@ -20,6 +20,7 @@ describe('EntryCardComponent', () => {
     startsAt: null,
     endsAt: null,
     createdAt: '2026-01-01T00:00:00.000Z',
+    share: null,
   };
 
   let fixture: ComponentFixture<EntryCardComponent>;
@@ -48,12 +49,17 @@ describe('EntryCardComponent', () => {
     expect(compiled.querySelector('.entry-card__title')?.textContent).toContain('Résumé du cours');
   });
 
-  it('emits the entry when delete is clicked', () => {
+  it('emits the entry when delete is confirmed', () => {
     const emitted: Entry[] = [];
     fixture.componentInstance.delete.subscribe((value) => emitted.push(value));
 
     const button = fixture.nativeElement.querySelector('.entry-card__delete') as HTMLButtonElement;
     button.click();
+    fixture.detectChanges();
+
+    expect(emitted).toEqual([]);
+    const again = fixture.nativeElement.querySelector('.entry-card__delete') as HTMLButtonElement;
+    again.click();
 
     expect(emitted).toEqual([entry]);
   });
