@@ -1,0 +1,29 @@
+<section class="page">
+  <h1>{{ subjectId ? 'Modifier la matière' : 'Nouvelle matière' }}</h1>
+  <form class="form" [formGroup]="form" (ngSubmit)="submit()">
+    <label class="field">
+      <span>Titre</span>
+      <input type="text" formControlName="title" />
+    </label>
+    @if (form.controls.title.touched && form.controls.title.hasError('required')) {
+      <p class="form__error">Titre requis.</p>
+    }
+
+    <label class="field">
+      <span>Description</span>
+      <textarea formControlName="description" rows="4"></textarea>
+    </label>
+    @if (form.controls.description.touched && form.controls.description.hasError('required')) {
+      <p class="form__error">Description requise.</p>
+    }
+
+    @if (subjectService.error(); as message) {
+      <p class="form__error" role="alert">{{ message }}</p>
+    }
+
+    <div class="page__actions">
+      <button type="submit">Enregistrer</button>
+      <a routerLink="/subjects">Retour aux matières</a>
+    </div>
+  </form>
+</section>

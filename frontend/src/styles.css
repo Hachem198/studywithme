@@ -1,0 +1,216 @@
+/* Color, type, and spacing tokens from slack-DESIGN.md. */
+
+:root {
+  --color-primary: #730394;
+  --color-on-primary: #ffffff;
+  --color-background: #ffffff;
+  --color-surface: #f9f0ff;
+  --color-border: #f5f5f5;
+  --color-text: #000000;
+  --color-text-muted: #181818;
+  --color-accent: #481a54;
+
+  --font-display: "Salesforce-Avant-Garde", system-ui, -apple-system, blinkmacsystemfont, "Segoe UI",
+    roboto, "Helvetica Neue", arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
+  --font-heading: "Salesforce-Avant-Garde", system-ui, -apple-system, blinkmacsystemfont, "Segoe UI",
+    roboto, "Helvetica Neue", arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
+  --font-body: "Salesforce-Sans", system-ui, -apple-system, blinkmacsystemfont, "Segoe UI", roboto,
+    "Helvetica Neue", arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
+
+  --font-size-display: 76px;
+  --font-weight-display: 400;
+  --line-height-display: 1.5;
+
+  --font-size-heading: 50px;
+  --font-weight-heading: 700;
+  --line-height-heading: 1;
+  --letter-spacing-heading: -0.6px;
+
+  --font-size-body: 14px;
+  --font-weight-body: 400;
+  --line-height-body: 1.56;
+  --letter-spacing-body: -0.0216px;
+
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-24: 24px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-body);
+  line-height: var(--line-height-body);
+  letter-spacing: var(--letter-spacing-body);
+}
+
+h1,
+h2 {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-heading);
+  line-height: var(--line-height-heading);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: var(--space-2) solid var(--color-primary);
+  outline-offset: var(--space-2);
+}
+
+button {
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-body);
+  line-height: var(--line-height-body);
+  letter-spacing: var(--letter-spacing-body);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border: var(--space-2) solid var(--color-primary);
+  padding: var(--space-8) var(--space-16);
+}
+
+button[type="button"] {
+  background: var(--color-surface);
+  color: var(--color-accent);
+  border-color: var(--color-border);
+}
+
+button.entry-card__delete {
+  background: var(--color-accent);
+  color: var(--color-on-primary);
+  border-color: var(--color-accent);
+}
+
+.topbar {
+  background: var(--color-surface);
+  border-bottom: var(--space-2) solid var(--color-border);
+}
+
+.topbar__brand {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.topbar__user,
+.page__empty,
+.subject-card__description,
+.entry-card__meta,
+.entry-card__kind,
+.entry-card__when {
+  color: var(--color-text-muted);
+}
+
+.page__error,
+.form__error {
+  color: var(--color-accent);
+}
+
+.page,
+.page__intro,
+.form,
+.entry-form,
+.entry-section,
+.entry-card,
+.subject-card,
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.page {
+  gap: var(--space-16);
+}
+
+.page__header,
+.page__actions,
+.entry-card__header,
+.entry-card__actions {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+}
+
+.page__header {
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.subject-list,
+.entry-list {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.form,
+.entry-form {
+  max-width: 36rem;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  padding: var(--space-8);
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-body);
+  line-height: var(--line-height-body);
+  letter-spacing: var(--letter-spacing-body);
+  color: var(--color-text);
+  background: var(--color-background);
+  border: var(--space-2) solid var(--color-border);
+}
+
+.subject-card,
+.entry-card {
+  padding: var(--space-12);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: var(--space-2) solid var(--color-border);
+}
+
+.subject-card {
+  text-decoration: none;
+}
+
+.entry-section {
+  border-top: var(--space-2) solid var(--color-border);
+}
+
+.entry-card__preview {
+  max-width: 100%;
+}

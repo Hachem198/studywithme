@@ -1,0 +1,24 @@
+<section class="page">
+  <header class="page__header">
+    <h1>Matières</h1>
+    @if (auth.user()?.role === 'admin') {
+      <a routerLink="/subjects/new">Nouvelle matière</a>
+    }
+  </header>
+
+  @if (subjectService.error(); as message) {
+    <p class="page__error" role="alert">{{ message }}</p>
+  }
+
+  @if (!subjectService.loaded()) {
+    <p class="page__empty">Chargement…</p>
+  } @else if (subjectService.subjects().length === 0) {
+    <p class="page__empty">Aucune matière pour le moment.</p>
+  } @else {
+    <div class="subject-list">
+      @for (subject of subjectService.subjects(); track subject.id) {
+        <app-subject-card [subject]="subject" />
+      }
+    </div>
+  }
+</section>

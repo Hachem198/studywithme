@@ -1,0 +1,69 @@
+// Prisma 6. DATABASE_URL is read from the environment (see datasource).
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  user
+}
+
+enum EntryKind {
+  note
+  file
+  reminder
+  session
+  knowledge
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String
+  role         Role     @default(user)
+  createdAt    DateTime @default(now()) @map("created_at")
+  entries      Entry[]
+
+  @@map("users")
+}
+
+model Subject {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  entries     Entry[]
+
+  @@map("subjects")
+}
+
+model Entry {
+  id           Int       @id @default(autoincrement())
+  subjectId    Int       @map("subject_id")
+  authorId     Int       @map("author_id")
+  kind         EntryKind
+  title        String
+  body         String?   @db.Text
+  startsAt     DateTime? @map("starts_at")
+  endsAt       DateTime? @map("ends_at")
+  storedName   String?   @map("stored_name")
+  originalName String?   @map("original_name")
+  mimeType     String?   @map("mime_type")
+  fileSize     Int?      @map("file_size")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  author  User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([subjectId])
+  @@index([authorId])
+  @@map("entries")
+}

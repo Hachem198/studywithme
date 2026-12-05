@@ -1,0 +1,62 @@
+@if (subjectService.current(); as subject) {
+  <article class="page">
+    <header class="page__header">
+      <div class="page__intro">
+        <h1>{{ subject.title }}</h1>
+        <p>{{ subject.description }}</p>
+      </div>
+      @if (auth.user()?.role === 'admin') {
+        <div class="page__actions">
+          <a [routerLink]="['/subjects', subject.id, 'edit']">Modifier</a>
+          <button type="button" (click)="removeSubject()">Supprimer</button>
+        </div>
+      }
+    </header>
+
+    @if (entryService.error(); as message) {
+      <p class="page__error" role="alert">{{ message }}</p>
+    }
+
+    @for (section of sections; track section.kind) {
+      <section class="entry-section">
+        <h2>{{ section.title }}</h2>
+        <app-entry-form
+          [subjectId]="subject.id"
+          [kind]="section.kind"
+          (created)="onCreated($event)"
+        />
+        @if (!entryService.loaded()) {
+          <p class="page__empty">Chargement…</p>
+        } @else if (byKind(section.kind).length === 0) {
+          <p class="page__empty">{{ section.empty }}</p>
+        } @else {
+          <div class="entry-list">
+            @for (entry of byKind(section.kind); track entry.id) {
+              <app-entry-card [entry]="entry" (delete)="removeEntry($event)" />
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <section class="entry-section">
+      <h2>Tableau de classe</h2>
+      <app-entry-form [subjectId]="subject.id" [kind]="'knowledge'" (created)="onCreated($event)" />
+      @if (!entryService.loaded()) {
+        <p class="page__empty">Chargement…</p>
+      } @else if (byKind('knowledge').length === 0) {
+        <p class="page__empty">Aucun partage.</p>
+      } @else {
+        <div class="entry-list">
+          @for (entry of byKind('knowledge'); track entry.id) {
+            <app-entry-card [entry]="entry" (delete)="removeEntry($event)" />
+          }
+        </div>
+      }
+    </section>
+  </article>
+} @else if (subjectService.error(); as message) {
+  <p class="page__error" role="alert">{{ message }}</p>
+} @else {
+  <p class="page__empty">Chargement…</p>
+}

@@ -1,0 +1,46 @@
+<form class="entry-form" [formGroup]="form" (ngSubmit)="submit()">
+  <label class="field">
+    <span>Titre</span>
+    <input type="text" formControlName="title" />
+  </label>
+  @if (form.controls.title.touched && form.controls.title.hasError('required')) {
+    <p class="form__error">Titre requis.</p>
+  }
+
+  <label class="field">
+    <span>Contenu</span>
+    <textarea formControlName="body" rows="3"></textarea>
+  </label>
+
+  @if (kind === 'reminder' || kind === 'session') {
+    <label class="field">
+      <span>Début</span>
+      <input type="datetime-local" formControlName="startsAt" />
+    </label>
+  }
+
+  @if (kind === 'session') {
+    <label class="field">
+      <span>Fin</span>
+      <input type="datetime-local" formControlName="endsAt" />
+    </label>
+  }
+
+  @if (kind === 'file') {
+    <label class="field">
+      <span>Fichier</span>
+      <input
+        #fileInput
+        type="file"
+        accept="application/pdf,image/jpeg,image/png,image/webp,image/gif"
+        (change)="onFile($event)"
+      />
+    </label>
+  }
+
+  @if (error(); as message) {
+    <p class="form__error" role="alert">{{ message }}</p>
+  }
+
+  <button type="submit">{{ kind === 'knowledge' ? 'Publier' : 'Ajouter' }}</button>
+</form>

@@ -1,0 +1,17 @@
+<div class="shell">
+  <header class="topbar">
+    <a class="topbar__brand" routerLink="/subjects">StudyWithMe</a>
+    <nav class="topbar__nav">
+      @if (auth.user(); as user) {
+        <span class="topbar__user">{{ user.name }}</span>
+        <button type="button" (click)="logout()">Déconnexion</button>
+      } @else {
+        <a routerLink="/login">Connexion</a>
+        <a routerLink="/register">Inscription</a>
+      }
+    </nav>
+  </header>
+  <main class="shell__main">
+    <router-outlet />
+  </main>
+</div>

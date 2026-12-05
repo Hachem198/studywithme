@@ -1,0 +1,69 @@
+<article class="entry-card">
+  <header class="entry-card__header">
+    <h3 class="entry-card__title">{{ entry.title }}</h3>
+    <span class="entry-card__kind">{{ entry.kind | kindLabel }}</span>
+  </header>
+  <p class="entry-card__meta">{{ entry.authorName }}</p>
+
+  @if (entry.body) {
+    <p class="entry-card__body">{{ entry.body }}</p>
+  }
+
+  @if (entry.filePath) {
+    @if (entry.fileMime?.startsWith('image/')) {
+      <img class="entry-card__preview" [src]="entry.filePath" [alt]="entry.title" />
+    }
+    <a class="entry-card__file" [href]="entry.filePath" target="_blank" rel="noopener"
+      >Ouvrir le fichier</a
+    >
+  }
+
+  @if (entry.startsAt) {
+    <p class="entry-card__when">
+      {{ entry.startsAt | date: 'short' }}
+      @if (entry.endsAt) {
+        — {{ entry.endsAt | date: 'short' }}
+      }
+    </p>
+  }
+
+  @if (editing) {
+    <form class="entry-form" [formGroup]="editForm" (ngSubmit)="save()">
+      <label class="field">
+        <span>Titre</span>
+        <input type="text" formControlName="title" />
+      </label>
+      <label class="field">
+        <span>Contenu</span>
+        <textarea formControlName="body" rows="3"></textarea>
+      </label>
+      @if (entry.kind === 'reminder' || entry.kind === 'session') {
+        <label class="field">
+          <span>Début</span>
+          <input type="datetime-local" formControlName="startsAt" />
+        </label>
+      }
+      @if (entry.kind === 'session') {
+        <label class="field">
+          <span>Fin</span>
+          <input type="datetime-local" formControlName="endsAt" />
+        </label>
+      }
+      <div class="entry-card__actions">
+        <button type="submit">Enregistrer</button>
+        <button type="button" (click)="cancelEdit()">Annuler</button>
+      </div>
+    </form>
+  }
+
+  <div class="entry-card__actions">
+    @if (canEdit()) {
+      <button type="button" (click)="startEdit()">Modifier</button>
+    }
+    @if (canDelete()) {
+      <button type="button" class="entry-card__delete" (click)="delete.emit(entry)">
+        Supprimer
+      </button>
+    }
+  </div>
+</article>
