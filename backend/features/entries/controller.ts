@@ -11,13 +11,17 @@ import type { UserRole } from "../auth/types";
 import {
   createEntrySchema,
   normalizeEntryBody,
+  shareEntrySchema,
   updateEntrySchema,
 } from "./schemas";
 import { removeStoredFile, type UploadedFile } from "./storage";
 import {
   createEntry as createEntryForSubject,
   listEntries as listEntriesForSubject,
+  listShared as listSharedForSubject,
   removeEntry,
+  shareEntry,
+  unshareEntry,
   updateEntry as updateEntryForAuthor,
 } from "./service";
 
@@ -76,4 +80,21 @@ export async function deleteEntry(req: Request, res: Response): Promise<void> {
     res,
     await removeEntry(user.id, user.role, readId(req.params.id, "entry id")),
   );
+}
+
+export async function listSubjectShared(req: Request, res: Response): Promise<void> {
+  const user = currentUser(req);
+  const subjectId = readId(req.params.subjectId, "subject id");
+  sendSuccess(res, await listSharedForSubject(user.id, subjectId));
+}
+
+export async function putEntryShare(req: Request, res: Response): Promise<void> {
+  const user = currentUser(req);
+  const input = parseBody(shareEntrySchema, req.body);
+  sendSuccess(res, await shareEntry(user.id, readId(req.params.id, "entry id"), input));
+}
+
+export async function deleteEntryShare(req: Request, res: Response): Promise<void> {
+  const user = currentUser(req);
+  sendSuccess(res, await unshareEntry(user.id, readId(req.params.id, "entry id")));
 }

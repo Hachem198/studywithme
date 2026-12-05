@@ -82,8 +82,9 @@ export class AuthService {
   }
 
   private persistUser(user: User): void {
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
-    this.user.set(user);
+    const stored = { ...user, id: String(user.id) };
+    localStorage.setItem(USER_KEY, JSON.stringify(stored));
+    this.user.set(stored);
   }
 
   private readUser(): User | null {
@@ -92,7 +93,8 @@ export class AuthService {
       return null;
     }
     try {
-      return JSON.parse(raw) as User;
+      const user = JSON.parse(raw) as User;
+      return { ...user, id: String(user.id) };
     } catch (error) {
       console.error('[auth] stored user is invalid', error);
       localStorage.removeItem(USER_KEY);

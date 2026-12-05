@@ -23,7 +23,11 @@ Compte admin, lu au démarrage depuis `.env` :
 
 ## Où sont les exigences Angular
 
-- **@Input / @Output** : `frontend/src/app/shared/entry-card/entry-card.component.ts` reçoit une entrée et émet `delete`. `frontend/src/app/shared/entry-form/entry-form.component.ts` reçoit `subjectId` et `kind`, émet `created`. `frontend/src/app/shared/subject-card/subject-card.component.ts` reçoit un sujet.
+- **@Input / @Output** : `frontend/src/app/shared/entry-card/entry-card.component.ts` reçoit une entrée et émet `delete`. `frontend/src/app/shared/entry-form/entry-form.component.ts` reçoit `subjectId` et `kind`, émet `created`. `frontend/src/app/shared/subject-card/subject-card.component.ts` reçoit un sujet. `frontend/src/app/shared/image-viewer/image-viewer.component.ts` reçoit `src` et `alt`, émet `closed`.
+- **Signal d'onglet** : `activeTab` dans `subject-detail.component.ts`.
+- **Signal de notifications** : `ToastService` (`frontend/src/app/core/toast.service.ts`).
+- **Pipe `timeAgo`** : `frontend/src/app/shared/time-ago.pipe.ts`.
+- **Couverture** : l'admin envoie une image (`cover`) en multipart sur `POST` et `PATCH /subjects`.
 - **@if / @for** : listes et états vides dans `subject-list.component.html` et `subject-detail.component.html`. Le formulaire d'entrée n'affiche le fichier que si `kind` est `file`, et la date de fin que si `kind` est `session`.
 - **Pipe `kindLabel`** : `frontend/src/app/shared/kind-label.pipe.ts`, utilisé par `{{ entry.kind | kindLabel }}`.
 - **Services et signals** : `AuthService` (`user`), `SubjectService` (`subjects`), `EntryService` (`entries`). HttpClient reste un Observable ; le service écrit le signal après la réponse.
@@ -33,6 +37,14 @@ Compte admin, lu au démarrage depuis `.env` :
 - **Gardes** : `frontend/src/app/core/auth.guard.ts` renvoie vers `/login`. `frontend/src/app/core/admin.guard.ts` renvoie un non-admin vers `/subjects`.
 - **Intercepteur** : `frontend/src/app/core/auth.interceptor.ts`, enregistré dans `app.config.ts`. Il ajoute `Authorization: Bearer` et, sur un 401, vide la session puis va sur `/login`.
 - **Tests** : `frontend/src/app/subjects/subject.service.spec.ts` (HttpClient mocké, signal mis à jour) et `frontend/src/app/shared/entry-card/entry-card.component.spec.ts` (`@Input` affiché, le clic supprimer émet).
+
+## Interface
+
+Thème sombre, barre latérale des matières, onglets sur la fiche, tableau de classe en fil de messages.
+
+![Connexion](docs/ui-login.png)
+
+![Tableau de classe](docs/ui-board.png)
 
 ## Swagger
 

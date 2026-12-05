@@ -1,32 +1,106 @@
-<article class="entry-card">
-  <header class="entry-card__header">
-    <h3 class="entry-card__title">{{ entry.title }}</h3>
-    <span class="entry-card__kind">{{ entry.kind | kindLabel }}</span>
-  </header>
-  <p class="entry-card__meta">{{ entry.authorName }}</p>
-
-  @if (entry.body) {
-    <p class="entry-card__body">{{ entry.body }}</p>
-  }
-
-  @if (entry.filePath) {
-    @if (entry.fileMime?.startsWith('image/')) {
-      <img class="entry-card__preview" [src]="entry.filePath" [alt]="entry.title" />
-    }
-    <a class="entry-card__file" [href]="entry.filePath" target="_blank" rel="noopener"
-      >Ouvrir le fichier</a
-    >
-  }
-
-  @if (entry.startsAt) {
-    <p class="entry-card__when">
-      {{ entry.startsAt | date: 'short' }}
-      @if (entry.endsAt) {
-        — {{ entry.endsAt | date: 'short' }}
+@switch (variant) {
+  @case ('file') {
+    <article class="tile">
+      @if (isImage() && entry.filePath) {
+        <button type="button" class="tile__open" [attr.aria-label]="entry.title" (click)="openImage.emit(entry)">
+          <img [src]="entry.filePath" [alt]="entry.title" />
+        </button>
+      } @else {
+        <a class="tile__file" [href]="entry.filePath" target="_blank" rel="noopener">
+          <svg lucideFileText [size]="28"></svg>
+        </a>
       }
-    </p>
+      @if (editing) {
+        <div class="tile__edit">
+          <ng-container *ngTemplateOutlet="actions" />
+        </div>
+      } @else {
+        <div class="tile__foot">
+          <div class="entry-card__copy">
+            <h3 class="entry-card__title">{{ entry.title }}</h3>
+            @if (inbound) {
+              <p class="entry-card__meta">Partagé par {{ entry.authorName }}</p>
+            }
+            @if (shareLabel(); as label) {
+              <span class="badge">{{ label }}</span>
+            }
+          </div>
+          <ng-container *ngTemplateOutlet="actions" />
+        </div>
+      }
+    </article>
   }
+  @case ('event') {
+    <article class="event" [class.is-past]="past()">
+      <div class="event__date">
+        <span class="event__day">{{ when() ? (when() | date: 'd') : '–' }}</span>
+        <span class="event__month">{{ when() ? (when() | date: 'MMM') : '' }}</span>
+      </div>
+      <div class="event__main">
+        <div>
+          <h3 class="entry-card__title">{{ entry.title }}</h3>
+          @if (inbound) {
+            <p class="entry-card__meta">Partagé par {{ entry.authorName }}</p>
+          }
+          @if (entry.body) {
+            <p class="entry-card__meta">{{ entry.body }}</p>
+          }
+          @if (entry.startsAt) {
+            <p class="entry-card__when">
+              {{ entry.startsAt | date: 'short' }}
+              @if (entry.endsAt) {
+                — {{ entry.endsAt | date: 'short' }}
+              }
+            </p>
+          }
+        </div>
+        <div class="entry-card__actions">
+          @if (upcoming) {
+            <span class="badge">À venir</span>
+          }
+          <ng-container *ngTemplateOutlet="actions" />
+        </div>
+      </div>
+    </article>
+  }
+  @case ('message') {
+    <article class="message">
+      <app-avatar [name]="entry.authorName" />
+      <div class="message__body">
+        <header class="message__head">
+          <strong>{{ entry.authorName }}</strong>
+          <span class="message__time">{{ entry.createdAt | timeAgo }}</span>
+        </header>
+        <h3 class="entry-card__title">{{ entry.title }}</h3>
+        @if (entry.body) {
+          <p>{{ entry.body }}</p>
+        }
+        <ng-container *ngTemplateOutlet="actions" />
+      </div>
+    </article>
+  }
+  @default {
+    <article class="note">
+      <header class="note__top">
+        <h3 class="entry-card__title">{{ entry.title }}</h3>
+        <span class="entry-card__kind">{{ entry.kind | kindLabel }}</span>
+      </header>
+      @if (entry.body) {
+        <p>{{ entry.body }}</p>
+      }
+      <p class="entry-card__meta">
+        @if (inbound) {
+          Partagé par {{ entry.authorName }}
+        } @else {
+          {{ entry.authorName }}
+        }
+      </p>
+      <ng-container *ngTemplateOutlet="actions" />
+    </article>
+  }
+}
 
+<ng-template #actions>
   @if (editing) {
     <form class="entry-form" [formGroup]="editForm" (ngSubmit)="save()">
       <label class="field">
@@ -50,20 +124,53 @@
         </label>
       }
       <div class="entry-card__actions">
-        <button type="submit">Enregistrer</button>
-        <button type="button" (click)="cancelEdit()">Annuler</button>
+        <button class="btn" type="submit">Enregistrer</button>
+        <button class="btn btn--ghost" type="button" (click)="cancelEdit()">Annuler</button>
       </div>
     </form>
   }
-
   <div class="entry-card__actions">
+    @if (variant !== 'file' && shareLabel(); as label) {
+      <span class="badge">{{ label }}</span>
+    }
+    @if (canShare()) {
+      <button class="btn btn--ghost" type="button" aria-label="Partager" (click)="share.emit(entry)">
+        <svg lucideShare2 [size]="16"></svg>
+        @if (variant !== 'file' && variant !== 'message') {
+          Partager
+        }
+      </button>
+    }
     @if (canEdit()) {
-      <button type="button" (click)="startEdit()">Modifier</button>
+      <button
+        class="btn btn--ghost"
+        type="button"
+        (click)="startEdit()"
+        [attr.aria-label]="variant === 'file' || variant === 'message' ? 'Modifier' : null"
+      >
+        <svg lucidePencil [size]="16"></svg>
+        @if (variant !== 'file' && variant !== 'message') {
+          Modifier
+        }
+      </button>
     }
     @if (canDelete()) {
-      <button type="button" class="entry-card__delete" (click)="delete.emit(entry)">
-        Supprimer
+      <button
+        type="button"
+        class="entry-card__delete"
+        [class.entry-card__delete--confirm]="confirmingDelete"
+        (click)="requestDelete()"
+        [attr.aria-label]="confirmingDelete ? 'Confirmer la suppression' : 'Supprimer'"
+      >
+        @if (confirmingDelete) {
+          Confirmer ?
+        } @else {
+          <svg lucideTrash [size]="16"></svg>
+          @if (variant !== 'file' && variant !== 'message') {
+            Supprimer
+          }
+        }
       </button>
     }
   </div>
-</article>
+</ng-template>

@@ -13,6 +13,7 @@ const options: swaggerJsdoc.Options = {
       version: "1.0.0",
       description:
         "Subjects are the class catalog (admin writes). Entries are private study items plus a public knowledge board. " +
+        "An author can share a private entry with one person, several people, or everyone. " +
         "The JWT subject is the user id. Role is loaded from the database. " +
         "Uploaded files are stored under /uploads/{file} and the file name is a random id. " +
         "Interactive docs are served at /swagger.",
@@ -21,7 +22,8 @@ const options: swaggerJsdoc.Options = {
     tags: [
       { name: "Auth", description: "Register, login, current user" },
       { name: "Subjects", description: "Class catalog" },
-      { name: "Entries", description: "Private study items and the class board" },
+      { name: "Entries", description: "Private study items, shares, and the class board" },
+      { name: "Users", description: "Names for the share picker" },
       { name: "Health", description: "Process and database" },
     ],
     components: {
@@ -118,13 +120,45 @@ const options: swaggerJsdoc.Options = {
         },
         Subject: {
           type: "object",
-          required: ["id", "title", "description", "createdAt", "updatedAt"],
+          required: ["id", "title", "description", "coverPath", "createdAt", "updatedAt"],
           properties: {
             id: { type: "integer", example: 1 },
             title: { type: "string", example: "Algèbre" },
             description: { type: "string", example: "Chapitre 1" },
+            coverPath: {
+              type: "string",
+              nullable: true,
+              example: "/uploads/2f1c0b7e-6a1d-4f0e-9c2a-1b7e6a1d4f0e.jpg",
+              description: "Cover image URL, or null when the subject has no cover.",
+            },
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" },
+          },
+        },
+        SubjectCreateUpload: {
+          type: "object",
+          required: ["title"],
+          properties: {
+            title: { type: "string", minLength: 1, maxLength: 120, example: "Algèbre" },
+            description: { type: "string", nullable: true, maxLength: 2000 },
+            cover: {
+              type: "string",
+              format: "binary",
+              description: "Optional jpeg, png, or webp. Max 5MB.",
+            },
+          },
+        },
+        SubjectPatchUpload: {
+          type: "object",
+          description: "At least one of title or description. cover is optional.",
+          properties: {
+            title: { type: "string", minLength: 1, maxLength: 120 },
+            description: { type: "string", nullable: true, maxLength: 2000 },
+            cover: {
+              type: "string",
+              format: "binary",
+              description: "Optional jpeg, png, or webp. Max 5MB. Replaces the previous cover.",
+            },
           },
         },
         SubjectWrite: {
@@ -183,6 +217,7 @@ const options: swaggerJsdoc.Options = {
             "endsAt",
             "createdAt",
             "updatedAt",
+            "share",
           ],
           properties: {
             id: { type: "integer" },
@@ -220,6 +255,60 @@ const options: swaggerJsdoc.Options = {
             },
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" },
+            share: {
+              nullable: true,
+              allOf: [{ $ref: "#/components/schemas/EntryShare" }],
+              description: "Current audience. Null when the entry is not shared.",
+            },
+          },
+        },
+        ShareRecipient: {
+          type: "object",
+          required: ["id", "name"],
+          properties: {
+            id: { type: "integer" },
+            name: { type: "string" },
+          },
+        },
+        EntryShare: {
+          type: "object",
+          required: ["scope", "recipients"],
+          properties: {
+            scope: { type: "string", enum: ["user", "group", "everyone"] },
+            recipients: {
+              type: "array",
+              items: { $ref: "#/components/schemas/ShareRecipient" },
+              description: "Empty when scope is everyone.",
+            },
+          },
+        },
+        ShareWrite: {
+          type: "object",
+          required: ["scope"],
+          properties: {
+            scope: { type: "string", enum: ["user", "group", "everyone"], example: "user" },
+            userIds: {
+              type: "array",
+              items: { type: "integer" },
+              description: "One id for user, at least two for group, omitted for everyone.",
+              example: [2],
+            },
+          },
+        },
+        UserName: {
+          type: "object",
+          required: ["id", "name"],
+          properties: {
+            id: { type: "integer" },
+            name: { type: "string" },
+          },
+        },
+        UserNameListSuccess: {
+          type: "object",
+          required: ["success", "data"],
+          properties: {
+            success: { type: "boolean", enum: [true] },
+            data: { type: "array", items: { $ref: "#/components/schemas/UserName" } },
           },
         },
         EntryWrite: {

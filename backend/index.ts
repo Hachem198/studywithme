@@ -10,6 +10,7 @@ import { connectDatabase, disconnectDatabase, prisma } from "./db/client";
 import { seedAdminIfMissing } from "./features/auth/seed";
 import { authRouter } from "./features/auth/router";
 import { entriesRouter } from "./features/entries/router";
+import { usersRouter } from "./features/users/router";
 import { ensureUploadsDir, uploadsDir } from "./features/entries/storage";
 import { subjectsRouter } from "./features/subjects/router";
 import { errorHandler } from "./middlewares/errorHandler";
@@ -94,6 +95,7 @@ app.get(
 app.use("/auth", authRouter);
 app.use("/subjects", subjectsRouter);
 app.use("/entries", entriesRouter);
+app.use("/users", usersRouter);
 app.use("/swagger", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 app.use(notFound);

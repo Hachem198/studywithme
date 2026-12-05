@@ -6,7 +6,8 @@ import { Router } from "express";
 import { authenticate } from "../../middlewares/authenticate";
 import { requireRole } from "../../middlewares/requireRole";
 import { asyncHandler } from "../../utils/asyncHandler";
-import { subjectEntriesRouter } from "../entries/router";
+import { subjectEntriesRouter, subjectSharedRouter } from "../entries/router";
+import { uploadSubjectCover } from "./upload";
 import {
   deleteSubject,
   getSubject,
@@ -18,6 +19,7 @@ import {
 export const subjectsRouter = Router();
 
 subjectsRouter.use("/:subjectId/entries", subjectEntriesRouter);
+subjectsRouter.use("/:subjectId/shared", subjectSharedRouter);
 
 /**
  * @openapi
@@ -47,7 +49,7 @@ subjectsRouter.use("/:subjectId/entries", subjectEntriesRouter);
  *     tags: [Subjects]
  *     operationId: createSubject
  *     summary: Create a subject
- *     description: Admin only. Adds a class to the catalog.
+ *     description: Admin only. Adds a class to the catalog. Optional cover image (jpeg, png, webp, 5MB) via multipart field `cover`.
  *     security:
  *       - bearerAuth: []
  *     requestBody:
@@ -56,6 +58,9 @@ subjectsRouter.use("/:subjectId/entries", subjectEntriesRouter);
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/SubjectWrite'
+ *         multipart/form-data:
+ *           schema:
+ *             $ref: '#/components/schemas/SubjectCreateUpload'
  *     responses:
  *       "201":
  *         description: Subject created
@@ -83,7 +88,13 @@ subjectsRouter.use("/:subjectId/entries", subjectEntriesRouter);
  *               $ref: '#/components/schemas/Failure'
  */
 subjectsRouter.get("/", authenticate, asyncHandler(listSubjects));
-subjectsRouter.post("/", authenticate, requireRole("admin"), asyncHandler(postSubject));
+subjectsRouter.post(
+  "/",
+  authenticate,
+  requireRole("admin"),
+  uploadSubjectCover,
+  asyncHandler(postSubject),
+);
 
 /**
  * @openapi
@@ -126,7 +137,7 @@ subjectsRouter.post("/", authenticate, requireRole("admin"), asyncHandler(postSu
  *     tags: [Subjects]
  *     operationId: updateSubject
  *     summary: Update a subject
- *     description: Admin only. Send title, description, or both. An empty description clears it.
+ *     description: Admin only. Send title, description, or both. An empty description clears it. Optional multipart field `cover` replaces the previous image and deletes the old file.
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -137,6 +148,9 @@ subjectsRouter.post("/", authenticate, requireRole("admin"), asyncHandler(postSu
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/SubjectPatch'
+ *         multipart/form-data:
+ *           schema:
+ *             $ref: '#/components/schemas/SubjectPatchUpload'
  *     responses:
  *       "200":
  *         description: Subject updated
@@ -210,5 +224,11 @@ subjectsRouter.post("/", authenticate, requireRole("admin"), asyncHandler(postSu
  *               $ref: '#/components/schemas/Failure'
  */
 subjectsRouter.get("/:id", authenticate, asyncHandler(getSubject));
-subjectsRouter.patch("/:id", authenticate, requireRole("admin"), asyncHandler(patchSubject));
+subjectsRouter.patch(
+  "/:id",
+  authenticate,
+  requireRole("admin"),
+  uploadSubjectCover,
+  asyncHandler(patchSubject),
+);
 subjectsRouter.delete("/:id", authenticate, requireRole("admin"), asyncHandler(deleteSubject));

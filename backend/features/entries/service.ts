@@ -1,7 +1,9 @@
 /**
  * Entries business rules. Calls the repository. Does not touch req or res.
- * Private kinds are visible only to their author. knowledge is visible to
- * every logged-in user. Admin can delete any entry and cannot edit someone else's text.
+ * Private kinds are visible only to their author, unless the author shared them.
+ * Recipients read that same entry from the shared list. knowledge is visible to
+ * every logged-in user and cannot be shared. Admin can delete any entry and
+ * cannot edit someone else's text.
  */
 import path from "node:path";
 import type { EntryKind } from "@prisma/client";
@@ -9,14 +11,24 @@ import { AppError } from "../../utils/AppError";
 import { logger } from "../../utils/logger";
 import type { UserRole } from "../auth/types";
 import { requireSubject } from "../subjects/service";
+import { findUsersByIds } from "../users/service";
 import {
   deleteEntryById,
+  deleteEntryShare,
   findEntryById,
   insertEntry,
+  listSharedEntries,
   listVisibleEntries,
+  replaceEntryShare,
   updateEntryRecord,
 } from "./repository";
-import type { CreateEntryInput, EntryKindName, UpdateEntryInput } from "./schemas";
+import type {
+  CreateEntryInput,
+  EntryKindName,
+  ShareEntryInput,
+  ShareScopeName,
+  UpdateEntryInput,
+} from "./schemas";
 import {
   isAllowedMime,
   MAX_UPLOAD_BYTES,
@@ -41,6 +53,12 @@ export type EntryDto = {
   endsAt: string | null;
   createdAt: string;
   updatedAt: string;
+  share: ShareDto | null;
+};
+
+export type ShareDto = {
+  scope: ShareScopeName;
+  recipients: { id: number; name: string }[];
 };
 
 type Content = {
@@ -70,7 +88,16 @@ function toEntry(record: EntryRecord): EntryDto {
     endsAt: toIso(record.endsAt),
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
+    share: toShare(record.share),
   };
+}
+
+function toShare(share: EntryRecord["share"]): ShareDto | null {
+  if (!share) return null;
+  const recipients = share.recipients
+    .map((row) => ({ id: row.user.id, name: row.user.name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return { scope: share.scope, recipients };
 }
 
 function parseDate(value: string): Date {
@@ -113,6 +140,13 @@ function sanitizeOriginalName(name: string): string {
 export async function listEntries(userId: number, subjectId: number): Promise<EntryDto[]> {
   await requireSubject(subjectId);
   const records = await listVisibleEntries(subjectId, userId);
+  return records.map(toEntry);
+}
+
+export async function listShared(userId: number, subjectId: number): Promise<EntryDto[]> {
+  await requireSubject(subjectId);
+  const records = await listSharedEntries(subjectId, userId);
+  logger.info(`shared listed subject=${subjectId} user=${userId} count=${records.length}`);
   return records.map(toEntry);
 }
 
@@ -231,5 +265,68 @@ export async function removeEntry(
   if (existing.storedName) {
     await removeStoredFile(existing.storedName);
   }
+  return { deleted: true };
+}
+
+export async function shareEntry(
+  userId: number,
+  id: number,
+  input: ShareEntryInput,
+): Promise<EntryDto> {
+  const existing = await findEntryById(id);
+  if (!existing) {
+    throw new AppError(404, "Entry not found");
+  }
+  if (existing.authorId !== userId) {
+    logger.error(`share rejected entry=${id} user=${userId} not author`);
+    throw new AppError(403, "You can only share your own entries");
+  }
+  if (existing.kind === "knowledge") {
+    logger.error(`share rejected entry=${id} kind=knowledge`);
+    throw new AppError(400, "Class board posts are already visible to everyone");
+  }
+
+  const recipientIds = input.scope === "everyone" ? [] : [...new Set(input.userIds ?? [])];
+  if (recipientIds.includes(userId)) {
+    logger.error(`share rejected entry=${id} includes author`);
+    throw new AppError(400, "You cannot share an entry with yourself");
+  }
+  if (input.scope === "group" && recipientIds.length < 2) {
+    logger.error(`share rejected entry=${id} group too small`);
+    throw new AppError(400, "Pick at least two people");
+  }
+  if (recipientIds.length > 0) {
+    const found = await findUsersByIds(recipientIds);
+    if (found.length !== recipientIds.length) {
+      logger.error(`share rejected entry=${id} unknown recipient`);
+      throw new AppError(400, "Unknown user");
+    }
+  }
+
+  const record = await replaceEntryShare(id, input.scope, recipientIds);
+  if (!record) {
+    throw new AppError(404, "Entry not found");
+  }
+  logger.info(
+    `share entry=${id} scope=${input.scope} recipients=${recipientIds.length} by user=${userId}`,
+  );
+  return toEntry(record);
+}
+
+export async function unshareEntry(userId: number, id: number): Promise<{ deleted: true }> {
+  const existing = await findEntryById(id);
+  if (!existing) {
+    throw new AppError(404, "Entry not found");
+  }
+  if (existing.authorId !== userId) {
+    logger.error(`unshare rejected entry=${id} user=${userId} not author`);
+    throw new AppError(403, "You can only unshare your own entries");
+  }
+  const removed = await deleteEntryShare(id);
+  if (!removed) {
+    logger.error(`unshare rejected entry=${id} nothing shared`);
+    throw new AppError(404, "Entry is not shared");
+  }
+  logger.info(`unshare entry=${id} by user=${userId}`);
   return { deleted: true };
 }

@@ -1,0 +1,13 @@
+<div
+  class="lightbox"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Aperçu"
+  animate.enter="lightbox-in"
+  (click)="onBackdrop($event)"
+>
+  <button type="button" class="icon-btn lightbox__close" aria-label="Fermer" (click)="closed.emit()">
+    <svg lucideX [size]="20"></svg>
+  </button>
+  <img class="lightbox__image" [src]="src" [alt]="alt" (click)="$event.stopPropagation()" />
+</div>
